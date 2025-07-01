@@ -1,0 +1,9 @@
+[Unit]
+Description=Automount SSD on access
+
+[Automount]
+Where=/mnt/ssd
+
+[Install]
+WantedBy=multi-user.target
+

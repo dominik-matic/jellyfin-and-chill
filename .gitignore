@@ -1,0 +1,10 @@
+media/*
+cache/*
+config/*
+nginx/certs/*
+
+!media/.gitkeep
+!cache/.gitkeep
+!config/.gitkeep
+!nginx/certs/.gitkeep
+

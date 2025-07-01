@@ -1,0 +1,34 @@
+services:
+  jellyfin:
+    image: jellyfin/jellyfin
+    container_name: jellyfin
+    user: 1000:1000
+    volumes:
+      - /home/pi/jellyfin/config:/config
+      - /home/pi/jellyfin/cache:/cache
+      - /home/pi/jellyfin/media:/media
+    restart: 'unless-stopped'
+    networks:
+      - internal
+  nginx:
+    image: nginx
+    container_name: nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - type: bind
+        source: /home/pi/jellyfin/nginx/nginx.conf
+        target: /etc/nginx/nginx.conf
+        read_only: true
+      - type: bind
+        source: /home/pi/jellyfin/nginx/certs
+        target: /etc/nginx/certs
+        read_only: true
+    restart: 'unless-stopped'
+    networks:
+      - internal
+
+networks:
+  internal:
+    driver: bridge

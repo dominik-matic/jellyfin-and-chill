@@ -1,0 +1,9 @@
+[Unit]
+Description=Automount for jellyfin media ssd
+
+[Automount]
+Where=/home/pi/jellyfin/media/ssd
+
+[Install]
+WantedBy=multi-user.target
+
