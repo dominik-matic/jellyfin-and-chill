@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+set -euo pipefail
+shopt -s nullglob
+
+if [ $# -ne 1 ]; then
+    echo "Usage: $0 [install|uninstall]"
+    exit 1
+fi
+
+ACTION="$1"
+case "$ACTION" in
+    install|uninstall)
+        ;;
+    *)
+        echo "Invalid action: $ACTION"
+        echo "Usage: $0 [install|uninstall]"
+        exit 1
+        ;;
+esac
+
+
+
+JELLYFIN_SYSTEMD_DIR="$(realpath "$(dirname "${BASH_SOURCE[0]}")")"
+JELLYFIN_DIR="$(dirname "$JELLYFIN_SYSTEMD_DIR")"
+SYSTEMD_DIR="/etc/systemd/system"
+
+
+
+
+
+link_unit() {
+    local src="$1"
+    local dst="$2"
+    if [ -e "$dst" ] && [ ! -L "$dst" ]; then
+        echo "Warning: $dst exists and is not a symlink, skipping"
+    else
+        ln -sf "$src" "$dst"
+    fi
+
+}
+
+install_units() {
+    local units=("$@")
+    for unit in "${units[@]}"; do
+        unit_name=$(basename "$unit")
+        systemd_path="$SYSTEMD_DIR/$unit_name"
+        echo "Installing $unit_name..."
+
+        link_unit "$unit" "$systemd_path"
+
+        #echo "Reloading systemd daemon..."
+        systemctl daemon-reload
+
+        if [[ ! "$unit" == *.mount ]]; then
+            echo "Enabling and starting $unit..."
+            systemctl enable --now "$unit"
+        fi
+    done
+}
+
+uninstall_units() {
+    local units=("$@")
+    for unit in "${units[@]}"; do
+        unit_name=$(basename "$unit")
+        systemd_path="$SYSTEMD_DIR/$unit_name"
+        echo "Uninstalling $unit_name..."
+
+        if systemctl is-active --quiet "$unit_name"; then
+            echo "Stopping $unit_name..."
+        fi
+
+        if systemctl is-enabled --quiet "$unit_name"; then
+            echo "Disabling $unit_name..."
+            systemctl disable "$unit_name"
+        fi
+
+        if [ -L "$systemd_path" ]; then
+            echo "Removing symlink $systemd_path..."
+            rm "$systemd_path"
+        fi
+    done
+
+
+}
+
+if [ "$ACTION" = "install" ]; then
+    echo "Generating units from templates..."
+
+    systemd_prefix="$(systemd-escape -p "$JELLYFIN_DIR")-"
+    templates=( "$JELLYFIN_SYSTEMD_DIR"/unit_templates/*.template )
+    for t in "${templates[@]}"; do
+        base=$(basename "$t" .template)
+        out="$JELLYFIN_SYSTEMD_DIR/generated_units/${systemd_prefix}${base}"
+        sed "s|REPLACE_ME|$JELLYFIN_DIR|g" "$t" > "$out"
+        echo "Generated "$out" from "$t""
+    done
+fi
+
+units=( "$JELLYFIN_SYSTEMD_DIR"/{units,generated_units}/*.{service,mount,automount} )
+
+automount_units=()
+mount_units=()
+service_units=()
+
+for unit in "${units[@]}"; do
+    case "$unit" in
+        *.automount)
+            automount_units+=( "$unit" )
+            ;;
+        *.mount)
+            mount_units+=( "$unit" )
+            ;;
+        *.service)
+            service_units+=( "$unit" )
+            ;;
+    esac
+done
+
+if [ "$ACTION" = "install" ]; then
+    #install_units "${units[@]}"  # this works, but explicit is better
+    install_units "${service_units[@]}"
+    install_units "${mount_units[@]}"
+    install_units "${automount_units[@]}"
+elif [ "$ACTION" = "uninstall" ]; then
+    uninstall_units "${automount_units[@]}"
+    uninstall_units "${mount_units[@]}"
+    uninstall_units "${service_units[@]}"
+fi
+
+echo "All done."
+
