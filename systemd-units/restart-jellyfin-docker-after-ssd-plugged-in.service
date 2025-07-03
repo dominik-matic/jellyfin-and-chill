@@ -1,9 +1,0 @@
-[Unit]
-Description=Restart Jellyfin Docker after SSD is mounted
-Requires=dev-disk-by\x2duuid-869A\x2d4320.device
-After=dev-disk-by\x2duuid-869A\x2d4320.device
-
-[Service]
-Type=oneshot
-ExecStart=/home/pi/jellyfin/restart-jellyfin.sh
-
