@@ -5,7 +5,7 @@ After=mnt-ssd.mount
 
 [Mount]
 What=/mnt/ssd/Movies
-Where=/home/pi/jellyfin/media/ssd
+Where=REPLACE_ME/media/ssd
 Type=none
 Options=bind
 
