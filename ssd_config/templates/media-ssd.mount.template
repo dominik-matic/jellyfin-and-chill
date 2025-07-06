@@ -1,0 +1,13 @@
+[Unit]
+Description=Bind mount the SSD media folder to Jellyfin
+Requires=mnt-ssd.mount
+After=mnt-ssd.mount
+
+[Mount]
+What=/mnt/ssd/Movies
+Where=REPLACE_ME/media/ssd
+Type=none
+Options=bind
+
+[Install]
+WantedBy=multi-user.target

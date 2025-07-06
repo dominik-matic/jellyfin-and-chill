@@ -1,0 +1,11 @@
+[Unit]
+Description=Mount external SSD at /mnt/ssd
+
+[Mount]
+What=/dev/disk/by-uuid/869A-4320
+Where=/mnt/ssd
+Type=exfat
+Options=defaults,uid=1000,gid=1000
+
+[Install]
+WantedBy=multi-user.target

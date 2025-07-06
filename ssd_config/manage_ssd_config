@@ -1,0 +1,134 @@
+#!/usr/bin/env bash
+set -euo pipefail
+shopt -s nullglob
+
+if [ $# -ne 1 ]; then
+    echo "Usage: $0 [install|uninstall]"
+    exit 1
+fi
+
+ACTION="$1"
+case "$ACTION" in
+    install|uninstall)
+        ;;
+    *)
+        echo "Invalid action: $ACTION"
+        echo "Usage: $0 [install|uninstall]"
+        exit 1
+        ;;
+esac
+
+
+JELLYFIN_SSD_CONFIG_DIR="$(realpath "$(dirname "${BASH_SOURCE[0]}")")"
+JELLYFIN_DIR="$(dirname "$JELLYFIN_SSD_CONFIG_DIR")"
+SYSTEMD_DIR="/etc/systemd/system"
+UDEV_RULES_DIR="/etc/udev/rules.d"
+
+
+link_unit() {
+    local src="$1"
+    local dst="$2"
+    if [ -e "$dst" ] && [ ! -L "$dst" ]; then
+        echo "Warning: $dst exists and is not a symlink, skipping"
+    else
+        ln -sf "$src" "$dst"
+    fi
+}
+
+install_systemd_units() {
+    local units=("$@")
+    for unit in "${units[@]}"; do
+        unit_name=$(basename "$unit")
+        systemd_path="$SYSTEMD_DIR/$unit_name"
+        echo "Installing unit $unit_name..."
+
+        link_unit "$unit" "$systemd_path"
+
+        #echo "Reloading systemd daemon..."
+        systemctl daemon-reload
+
+        if [[ ! "$unit" == *.mount ]]; then
+            echo "Enabling and starting $unit..."
+            systemctl enable --now "$unit"
+        fi
+    done
+}
+
+uninstall_systemd_units() {
+    local units=("$@")
+    for unit in "${units[@]}"; do
+        unit_name=$(basename "$unit")
+        systemd_path="$SYSTEMD_DIR/$unit_name"
+        echo "Uninstalling $unit_name..."
+
+        if systemctl is-active --quiet "$unit_name"; then
+            echo "Stopping $unit_name..."
+        fi
+
+        if systemctl is-enabled --quiet "$unit_name"; then
+            echo "Disabling $unit_name..."
+            systemctl disable "$unit_name"
+        fi
+
+        if [ -L "$systemd_path" ]; then
+            echo "Removing symlink $systemd_path..."
+            rm "$systemd_path"
+        fi
+    done
+}
+
+install_udev_rules() {
+    local rules=("$@")
+    for rule in "${rules[@]}"; do
+        rule_name=$(basename "$rule")
+        udev_rule_path="$UDEV_RULES_DIR/$rule_name"
+        echo "Installing rule $rule_name..."
+
+        link_unit "$rule" "$udev_rule_path"
+
+        sudo udevadm control --reload
+    done
+}
+
+uninstall_udev_rules() {
+    local rules=("$@")
+    for rule in "${rules[@]}"; do
+        rule_name=$(basename "$rule")
+        udev_rule_path="$UDEV_RULES_DIR/$rule_name"
+        echo "Uninstalling $rule_name..."
+
+        if [ -L "$udev_rule_path" ]; then
+            echo "Removing symlink $udev_rule_path..."
+            rm "$udev_rule_path"
+        fi
+
+        sudo udevadm control --reload
+    done
+}
+
+if [ "$ACTION" = "install" ]; then
+    echo "Generating units from templates..."
+
+    systemd_prefix="$(systemd-escape -p "$JELLYFIN_DIR")-"
+    templates=( "$JELLYFIN_SSD_CONFIG_DIR"/templates/*.template )
+    for t in "${templates[@]}"; do
+        base=$(basename "$t" .template)
+        out="$JELLYFIN_SSD_CONFIG_DIR/generated/${systemd_prefix}${base}"
+        sed "s|REPLACE_ME|$JELLYFIN_DIR|g" "$t" > "$out"
+        echo "Generated "$out" from "$t""
+    done
+fi
+
+systemd_units=( "$JELLYFIN_SSD_CONFIG_DIR"/{static,generated}/*.mount )
+udev_rules=( "$JELLYFIN_SSD_CONFIG_DIR"/{static,generated}/*.rules )
+
+if [ "$ACTION" = "install" ]; then
+    install_systemd_units "${systemd_units[@]}"
+    install_udev_rules "${udev_rules[@]}"
+elif [ "$ACTION" = "uninstall" ]; then
+    uninstall_systemd_units "${systemd_units[@]}"
+    uninstall_udev_rules "${udev_rules[@]}"
+fi
+
+echo "All done."
+
