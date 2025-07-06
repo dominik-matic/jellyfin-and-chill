@@ -23,6 +23,8 @@ jellyfin_dir="$(dirname "$(realpath "$(dirname "${BASH_SOURCE[0]}")")")"
 device_mount_template="$jellyfin_dir/devices_config/templates/device-mount.template"
 bind_mount_template="$jellyfin_dir/devices_config/templates/bind-mount.template"
 
+echo "Generating device configs..."
+
 # Generate intermediary device mount files
 for ((i=0; i<${#DEV_MNT_POINTS[@]}; i++)) do
     dev_mnt_point=${DEV_MNT_POINTS[$i]}
@@ -62,6 +64,7 @@ for ((i=0; i<${#SOURCE_DEVICE_MOUNT_IDXS[@]}; i++)) do
         -e "s|@JELLYFIN_DIR@|$jellyfin_dir|g" \
         -e "s|@JELLYFIN_MEDIA_SUBDIR@|$jellyfin_media_subdir|g" \
         "$bind_mount_template" > "$out"
+    echo "Generated $out..."
 
     source_device_intermediary_mount_file="$jellyfin_dir/devices_config/templates/$source_device_mount_file.tmp"
     sed -i "/@WANTS_BIND_MOUNT@/a Wants=$filename" "$source_device_intermediary_mount_file"
@@ -75,5 +78,6 @@ for ((i=0; i<${#DEV_MNT_POINTS[@]}; i++)) do
     out="$jellyfin_dir/devices_config/generated/$filename"
     grep -v -F -e "@WANTS_BIND_MOUNT@" -- "$in" > "$out"
     rm "$in"
+    echo "Generated $out..."
 done
 

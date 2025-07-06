@@ -3,24 +3,23 @@ set -euo pipefail
 shopt -s nullglob
 
 if [ $# -ne 1 ]; then
-    echo "Usage: $0 [install|uninstall]"
+    echo "Usage: $0 [install|uninstall|reinstall]"
     exit 1
 fi
 
 ACTION="$1"
 case "$ACTION" in
-    install|uninstall)
+    install|uninstall|reinstall)
         ;;
     *)
         echo "Invalid action: $ACTION"
-        echo "Usage: $0 [install|uninstall]"
+        echo "Usage: $0 [install|uninstall|reinstall]"
         exit 1
         ;;
 esac
 
 
-JELLYFIN_SSD_CONFIG_DIR="$(realpath "$(dirname "${BASH_SOURCE[0]}")")"
-JELLYFIN_DIR="$(dirname "$JELLYFIN_SSD_CONFIG_DIR")"
+JELLYFIN_DEVICES_CONFIG_DIR="$(realpath "$(dirname "${BASH_SOURCE[0]}")")"
 SYSTEMD_DIR="/etc/systemd/system"
 UDEV_RULES_DIR="/etc/udev/rules.d"
 
@@ -106,26 +105,17 @@ uninstall_udev_rules() {
     done
 }
 
-if [ "$ACTION" = "install" ]; then
-    echo "Generating units from templates..."
-
-    systemd_prefix="$(systemd-escape -p "$JELLYFIN_DIR")-"
-    templates=( "$JELLYFIN_SSD_CONFIG_DIR"/templates/*.template )
-    for t in "${templates[@]}"; do
-        base=$(basename "$t" .template)
-        out="$JELLYFIN_SSD_CONFIG_DIR/generated/${systemd_prefix}${base}"
-        sed "s|REPLACE_ME|$JELLYFIN_DIR|g" "$t" > "$out"
-        echo "Generated "$out" from "$t""
-    done
+if [ "$ACTION" = "install" ] || [ "$ACTION" = "reinstall" ]; then
+    bash "$JELLYFIN_DEVICES_CONFIG_DIR/generate_configs"
 fi
 
-systemd_units=( "$JELLYFIN_SSD_CONFIG_DIR"/{static,generated}/*.mount )
-udev_rules=( "$JELLYFIN_SSD_CONFIG_DIR"/{static,generated}/*.rules )
+systemd_units=( "$JELLYFIN_DEVICES_CONFIG_DIR"/{static,generated}/*.mount )
+udev_rules=( "$JELLYFIN_DEVICES_CONFIG_DIR"/{static,generated}/*.rules )
 
-if [ "$ACTION" = "install" ]; then
+if [ "$ACTION" = "install" ] || [ "$ACTION" = "reinstall" ]; then
     install_systemd_units "${systemd_units[@]}"
     install_udev_rules "${udev_rules[@]}"
-elif [ "$ACTION" = "uninstall" ]; then
+elif [ "$ACTION" = "uninstall" ] || [ "$ACTIOn" = "reinstall" ]; then
     uninstall_systemd_units "${systemd_units[@]}"
     uninstall_udev_rules "${udev_rules[@]}"
 fi
