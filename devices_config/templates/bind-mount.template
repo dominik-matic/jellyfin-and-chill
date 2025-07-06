@@ -1,0 +1,13 @@
+[Unit]
+Description=Bind mount the device media folder to Jellyfin
+Requires=@SOURCE_DEVICE_MOUNT_FILE@
+After=@SOURCE_DEVICE_MOUNT_FILE@
+
+[Mount]
+What=@SOURCE_DEVICE_MOUNT_POINT@/@DEVICE_MEDIA_SUBDIR@
+Where=@JELLYFIN_DIR@/media/@JELLYFIN_MEDIA_SUBDIR@
+Type=none
+Options=bind
+
+#[Install]
+#WantedBy=multi-user.target

@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# can edit these
+
+# DEVICE MOUNTS
+DEV_MNT_POINTS=( "/mnt/ssd" )
+DEV_UUIDS=( "869A-4320" )
+DEV_FS_TYPES=( "exfat" )
+UIDS=( 1000 )
+GIDS=( 1000 )
+EXTRA_OPTSS=( "" )
+
+# BIND MOUNTS
+SOURCE_DEVICE_MOUNT_IDXS=( 0 )
+DEVICE_MEDIA_SUBDIRS=( "Movies" )
+JELLYFIN_MEDIA_SUBDIRS=( "ssd" )
+BIND_EXTRA_OPTSS=( "" )
+
+# don't edit past this point
+
+jellyfin_dir="$(dirname "$(realpath "$(dirname "${BASH_SOURCE[0]}")")")"
+device_mount_template="$jellyfin_dir/devices_config/templates/device-mount.template"
+bind_mount_template="$jellyfin_dir/devices_config/templates/bind-mount.template"
+
+# Generate intermediary device mount files
+for ((i=0; i<${#DEV_MNT_POINTS[@]}; i++)) do
+    dev_mnt_point=${DEV_MNT_POINTS[$i]}
+    dev_uuid=${DEV_UUIDS[$i]}
+    dev_fs_type=${DEV_FS_TYPES[$i]}
+    uid=${UIDS[$i]}
+    gid=${GIDS[$i]}
+    extra_opts=${EXTRA_OPTSS[$i]}
+
+    out="$jellyfin_dir/devices_config/templates/$(systemd-escape -p --suffix=mount "$dev_mnt_point").tmp"
+
+    sed -e "s|@DEV_MNT_POINT@|$dev_mnt_point|g" \
+        -e "s|@DEV_UUID@|$dev_uuid|g" \
+        -e "s|@DEV_FS_TYPE@|$dev_fs_type|g" \
+        -e "s|@UID@|$uid|g" \
+        -e "s|@GID@|$gid|g" \
+        -e "s|@EXTRA_OPTS@||g" \
+        "$device_mount_template" > "$out"
+done
+
+# Generate bind mount files and fill in device files
+for ((i=0; i<${#SOURCE_DEVICE_MOUNT_IDXS[@]}; i++)) do
+    source_device_mount_idx=${SOURCE_DEVICE_MOUNT_IDXS[$i]}
+    device_media_subdir=${DEVICE_MEDIA_SUBDIRS[$i]}
+    jellyfin_media_subdir=${JELLYFIN_MEDIA_SUBDIRS[$i]}
+    extra_opts=${EXTRA_OPTSS[$i]}
+
+    filename="$(systemd-escape -p --suffix=mount "$jellyfin_dir/media/$jellyfin_media_subdir")"
+    out="$jellyfin_dir/devices_config/generated/$filename"
+
+    source_device_mount_point="${DEV_MNT_POINTS[$source_device_mount_idx]}"
+    source_device_mount_file="$(systemd-escape -p --suffix=mount "$source_device_mount_point")"
+
+    sed -e "s|@SOURCE_DEVICE_MOUNT_FILE@|$source_device_mount_file|g" \
+        -e "s|@SOURCE_DEVICE_MOUNT_POINT@|$source_device_mount_point|g" \
+        -e "s|@DEVICE_MEDIA_SUBDIR@|$device_media_subdir|g" \
+        -e "s|@JELLYFIN_DIR@|$jellyfin_dir|g" \
+        -e "s|@JELLYFIN_MEDIA_SUBDIR@|$jellyfin_media_subdir|g" \
+        "$bind_mount_template" > "$out"
+
+    source_device_intermediary_mount_file="$jellyfin_dir/devices_config/templates/$source_device_mount_file.tmp"
+    sed -i "/@WANTS_BIND_MOUNT@/a Wants=$filename" "$source_device_intermediary_mount_file"
+done
+
+# Clean up device files
+for ((i=0; i<${#DEV_MNT_POINTS[@]}; i++)) do
+    dev_mnt_point=${DEV_MNT_POINTS[$i]}
+    filename="$(systemd-escape -p --suffix=mount "$dev_mnt_point")"
+    in="$jellyfin_dir/devices_config/templates/$filename.tmp"
+    out="$jellyfin_dir/devices_config/generated/$filename"
+    grep -v -F -e "@WANTS_BIND_MOUNT@" -- "$in" > "$out"
+    rm "$in"
+done
+
