@@ -12,7 +12,7 @@ else
     echo "Error: Config file '$config_file' not found!"
 fi
 
-udev_rule_template="$jellyfin_dir/devices_config/templates/udev-rule.template"
+udev_rule_template="$jellyfin_dir/devices_config/templates/udev-rules.template"
 device_mount_template="$jellyfin_dir/devices_config/templates/device-mount.template"
 bind_mount_template="$jellyfin_dir/devices_config/templates/bind-mount.template"
 

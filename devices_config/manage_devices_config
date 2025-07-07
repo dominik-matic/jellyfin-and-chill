@@ -3,7 +3,7 @@ set -euo pipefail
 shopt -s nullglob
 
 if [ $# -ne 1 ]; then
-    echo "Usage: $0 [install|uninstall|reinstall]"
+    echo "Usage: $0 [install|uninstall]"
     exit 1
 fi
 
@@ -13,7 +13,7 @@ case "$ACTION" in
         ;;
     *)
         echo "Invalid action: $ACTION"
-        echo "Usage: $0 [install|uninstall|reinstall]"
+        echo "Usage: $0 [install|uninstall]"
         exit 1
         ;;
 esac
@@ -105,17 +105,17 @@ uninstall_udev_rules() {
     done
 }
 
-if [ "$ACTION" = "install" ] || [ "$ACTION" = "reinstall" ]; then
+if [ "$ACTION" = "install" ]; then
     bash "$JELLYFIN_DEVICES_CONFIG_DIR/generate_configs"
 fi
 
 systemd_units=( "$JELLYFIN_DEVICES_CONFIG_DIR"/generated/*.mount )
 udev_rules=( "$JELLYFIN_DEVICES_CONFIG_DIR"/generated/*.rules )
 
-if [ "$ACTION" = "install" ] || [ "$ACTION" = "reinstall" ]; then
+if [ "$ACTION" = "install" ]; then
     install_systemd_units "${systemd_units[@]}"
     install_udev_rules "${udev_rules[@]}"
-elif [ "$ACTION" = "uninstall" ] || [ "$ACTIOn" = "reinstall" ]; then
+elif [ "$ACTION" = "uninstall" ]; then
     uninstall_systemd_units "${systemd_units[@]}"
     uninstall_udev_rules "${udev_rules[@]}"
 fi
