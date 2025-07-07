@@ -1,3 +1,0 @@
-ACTION=="add", ENV{ID_FS_UUID}=="869A-4320", ENV{SYSTEMD_WANTS}="mnt-ssd.mount"
-ACTION=="remove", ENV{ID_FS_UUID}=="869A-4320", RUN+="/usr/bin/systemctl stop mnt-ssd.mount"
-

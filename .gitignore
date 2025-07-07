@@ -2,13 +2,11 @@ media/*
 cache/*
 config/*
 nginx/certs/*
-systemd/generated_units/*
 devices_config/generated/*
 
 !media/.gitkeep
 !cache/.gitkeep
 !config/.gitkeep
 !nginx/certs/.gitkeep
-!systemd/generated_units/.gitkeep
 !devices_config/generated/.gitkeep
 

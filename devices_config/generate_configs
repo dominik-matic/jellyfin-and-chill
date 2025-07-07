@@ -1,48 +1,55 @@
 #!/usr/bin/env bash
+
 set -euo pipefail
 
-# can edit these
-
-# DEVICE MOUNTS
-DEV_MNT_POINTS=( "/mnt/ssd" )
-DEV_UUIDS=( "869A-4320" )
-DEV_FS_TYPES=( "exfat" )
-UIDS=( 1000 )
-GIDS=( 1000 )
-EXTRA_OPTSS=( "" )
-
-# BIND MOUNTS
-SOURCE_DEVICE_MOUNT_IDXS=( 0 )
-DEVICE_MEDIA_SUBDIRS=( "Movies" )
-JELLYFIN_MEDIA_SUBDIRS=( "ssd" )
-BIND_EXTRA_OPTSS=( "" )
-
-# don't edit past this point
-
 jellyfin_dir="$(dirname "$(realpath "$(dirname "${BASH_SOURCE[0]}")")")"
+
+config_file="$jellyfin_dir/devices_config/mounts.conf"
+
+if [ -f "$config_file" ]; then
+    source "$config_file"
+else
+    echo "Error: Config file '$config_file' not found!"
+fi
+
+udev_rule_template="$jellyfin_dir/devices_config/templates/udev-rule.template"
 device_mount_template="$jellyfin_dir/devices_config/templates/device-mount.template"
 bind_mount_template="$jellyfin_dir/devices_config/templates/bind-mount.template"
 
 echo "Generating device configs..."
 
-# Generate intermediary device mount files
+# Generate intermediary device mount files and their respective udev rules files
 for ((i=0; i<${#DEV_MNT_POINTS[@]}; i++)) do
     dev_mnt_point=${DEV_MNT_POINTS[$i]}
     dev_uuid=${DEV_UUIDS[$i]}
     dev_fs_type=${DEV_FS_TYPES[$i]}
-    uid=${UIDS[$i]}
-    gid=${GIDS[$i]}
     extra_opts=${EXTRA_OPTSS[$i]}
 
-    out="$jellyfin_dir/devices_config/templates/$(systemd-escape -p --suffix=mount "$dev_mnt_point").tmp"
+    # apparently this can be done like:
+    #
+    # extra_opts="${extra_opts:+,${extra_opts}}"
+    #
+    # but that's still some bash black magic to me lol
+    # so let's stick with the simple conditional
+    if [ -n "$extra_opts" ]; then
+        extra_opts=",$extra_opts"
+    fi
+
+    name="$(systemd-escape -p --suffix=mount "$dev_mnt_point")"
+    tmp_dev_mount_out="$jellyfin_dir/devices_config/templates/$name.tmp"
+    udev_rule_out="$jellyfin_dir/devices_config/generated/99-${name%.mount}.rules"
 
     sed -e "s|@DEV_MNT_POINT@|$dev_mnt_point|g" \
         -e "s|@DEV_UUID@|$dev_uuid|g" \
         -e "s|@DEV_FS_TYPE@|$dev_fs_type|g" \
-        -e "s|@UID@|$uid|g" \
-        -e "s|@GID@|$gid|g" \
-        -e "s|@EXTRA_OPTS@||g" \
-        "$device_mount_template" > "$out"
+        -e "s|@EXTRA_OPTS@|$extra_opts|g" \
+        "$device_mount_template" > "$tmp_dev_mount_out"
+
+
+    sed -e "s|@DEV_UUID@|$dev_uuid|g" \
+        -e "s|@DEV_MOUNT_FILE@|$name|g" \
+        "$udev_rule_template" > "$udev_rule_out"
+    echo "Generated $udev_rule_out..."
 done
 
 # Generate bind mount files and fill in device files

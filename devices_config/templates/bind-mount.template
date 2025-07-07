@@ -9,5 +9,5 @@ Where=@JELLYFIN_DIR@/media/@JELLYFIN_MEDIA_SUBDIR@
 Type=none
 Options=bind
 
-#[Install]
-#WantedBy=multi-user.target
+[Install]
+WantedBy=multi-user.target

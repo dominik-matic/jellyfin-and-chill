@@ -6,7 +6,7 @@ Description=Mount external device at @DEV_MNT_POINT@
 What=/dev/disk/by-uuid/@DEV_UUID@
 Where=@DEV_MNT_POINT@
 Type=@DEV_FS_TYPE@
-Options=defaults,uid=@UID@,gid=@GID@@EXTRA_OPTS@
+Options=defaults@EXTRA_OPTS@
 
-#[Install]
-#WantedBy=multi-user.target
+[Install]
+WantedBy=multi-user.target

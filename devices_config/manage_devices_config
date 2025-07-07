@@ -109,8 +109,8 @@ if [ "$ACTION" = "install" ] || [ "$ACTION" = "reinstall" ]; then
     bash "$JELLYFIN_DEVICES_CONFIG_DIR/generate_configs"
 fi
 
-systemd_units=( "$JELLYFIN_DEVICES_CONFIG_DIR"/{static,generated}/*.mount )
-udev_rules=( "$JELLYFIN_DEVICES_CONFIG_DIR"/{static,generated}/*.rules )
+systemd_units=( "$JELLYFIN_DEVICES_CONFIG_DIR"/generated/*.mount )
+udev_rules=( "$JELLYFIN_DEVICES_CONFIG_DIR"/generated/*.rules )
 
 if [ "$ACTION" = "install" ] || [ "$ACTION" = "reinstall" ]; then
     install_systemd_units "${systemd_units[@]}"
