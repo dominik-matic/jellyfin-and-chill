@@ -1,9 +1,0 @@
-[Unit]
-Description=Automount for jellyfin media ssd
-
-[Automount]
-Where=REPLACE_ME/media/ssd
-
-[Install]
-WantedBy=multi-user.target
-

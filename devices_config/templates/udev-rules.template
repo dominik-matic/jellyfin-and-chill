@@ -1,0 +1,3 @@
+ACTION=="add", ENV{ID_FS_UUID}=="@DEV_UUID@", ENV{SYSTEMD_WANTS}="@DEV_MOUNT_FILE@"
+ACTION=="remove", ENV{ID_FS_UUID}=="@DEV_UUID@", RUN+="/usr/bin/systemctl stop @DEV_MOUNT_FILE@"
+

@@ -6,7 +6,11 @@ services:
     volumes:
       - /home/pi/jellyfin/config:/config
       - /home/pi/jellyfin/cache:/cache
-      - /home/pi/jellyfin/media:/media
+      - type: bind
+        source: /home/pi/jellyfin/media
+        target: /media
+        bind:
+          propagation: rshared
     restart: 'unless-stopped'
     networks:
       - internal

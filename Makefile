@@ -1,28 +1,28 @@
-.PHONY: install install_systemd uninstall_systemd up down reload restart_jellyfin
+.PHONY: install uninstall devices uninstall_devices clean_images reload up down restart_jellyfin
 
-install: install_systemd up
+install: devices up
 
-uninstall: uninstall_systemd down clean_images
+uninstall: uninstall_devices down clean_images
 
-reload: down up
+devices:
+	@echo "Installing udev rules and mount units for your devices"
+	@./devices_config/manage_devices_config install
 
-install_systemd:
-	@echo "Installing systemd service files..."
-	./systemd/manage-systemd-units install
-
-uninstall_systemd:
-	@echo "Uninstalling systemd service files..."
-	./systemd/manage-systemd-units uninstall
-
-up:
-	docker compose up -d
-
-down:
-	docker compose down
+uninstall_devices:
+	@echo "Uninstalling udev rules and mount units for your devices"
+	@./devices_config/manage_devices_config uninstall
 
 clean_images:
 	@echo "Todo: implement clean images"
 
+reload: down up
+
+up:
+	@docker compose up -d
+
+down:
+	@docker compose down
+
 restart_jellyfin:
-	docker compose restart jellyfin
+	@docker compose restart jellyfin
 
