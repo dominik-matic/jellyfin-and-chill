@@ -26,8 +26,8 @@ services:
         target: /etc/nginx/nginx.conf
         read_only: true
       - type: bind
-        source: /home/pi/jellyfin/nginx/certs
-        target: /etc/nginx/certs
+        source: /etc/letsencrypt
+        target: /etc/letsencrypt
         read_only: true
     restart: 'unless-stopped'
     networks:
