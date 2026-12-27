@@ -1,0 +1,8 @@
+jellyfin.dominikmatic.com {
+	tls {
+		issuer acme {
+			disable_http_challenge
+		}
+	}
+	reverse_proxy localhost:8096
+}

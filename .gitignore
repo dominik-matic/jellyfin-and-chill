@@ -1,12 +1,11 @@
 media/*
 cache/*
+caddy/*
 config/*
-nginx/certs/*
 devices_config/generated/*
 
 !media/.gitkeep
 !cache/.gitkeep
 !config/.gitkeep
-!nginx/certs/.gitkeep
 !devices_config/generated/.gitkeep
 

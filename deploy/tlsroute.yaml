@@ -1,0 +1,15 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: TLSRoute
+metadata:
+  name: jellyfin
+spec:
+  parentRefs:
+    - name: main
+      namespace: traefik
+      sectionName: tls-jellyfin
+  hostnames:
+    - jellyfin.dominikmatic.com
+  rules:
+    - backendRefs:
+        - name: jellyfin
+          port: 443

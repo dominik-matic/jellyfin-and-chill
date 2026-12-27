@@ -1,0 +1,109 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: path-switch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: path-switch
+rules:
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [jellyfin-path]
+    verbs: [get, patch]
+  - apiGroups: [""]
+    resources: [configmaps]
+    verbs: [create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: path-switch
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: path-switch
+subjects:
+  - kind: ServiceAccount
+    name: path-switch
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: pi-public-ip
+spec:
+  schedule: "* * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 50
+      template:
+        spec:
+          serviceAccountName: path-switch
+          restartPolicy: Never
+          nodeSelector:
+            kubernetes.io/hostname: firefly
+          containers:
+            - name: pi-public-ip
+              image: alpine/k8s:1.37.4
+              command: [sh, /scripts/pi-public-ip.sh]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+          volumes:
+            - name: scripts
+              configMap:
+                name: path-switch-scripts
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: jellyfin-dns
+spec:
+  schedule: "* * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 50
+      template:
+        spec:
+          serviceAccountName: path-switch
+          restartPolicy: Never
+          # Probe from outside the Pi's network
+          nodeSelector:
+            kubernetes.io/hostname: hetzner
+          tolerations:
+            - key: CriticalAddonsOnly
+              operator: Exists
+          containers:
+            - name: jellyfin-dns
+              image: alpine/k8s:1.37.4
+              command: [sh, /scripts/jellyfin-dns.sh]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                - name: dddns-token
+                  mountPath: /run/secrets/dddns
+                  readOnly: true
+          volumes:
+            - name: scripts
+              configMap:
+                name: path-switch-scripts
+            - name: dddns-token
+              secret:
+                secretName: dddns-token
