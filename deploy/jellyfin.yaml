@@ -14,6 +14,7 @@ spec:
       labels:
         app: jellyfin
     spec:
+      hostname: jellyfin
       nodeSelector:
         kubernetes.io/hostname: firefly
       containers:
